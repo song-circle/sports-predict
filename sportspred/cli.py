@@ -170,8 +170,7 @@ def cmd_export_docs(args) -> None:
     from sportspred import docs_export
 
     with db.session() as conn:
-        print("
-".join(docs_export.export(conn)))
+        print(chr(10).join(docs_export.export(conn)))
 
 
 def cmd_monitor(args) -> None:
