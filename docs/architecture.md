@@ -29,6 +29,7 @@
 | 표준화 | 공급업체 형식 → `MatchRecord`(경기·팀 통계·선수 기록·이벤트·배당) | `ingest/<업체>.py` |
 | 검증 | 같은 팀끼리, 시간대 없는 시각, 끝났는데 점수 없음, 음수 점수, 무승부 없는 종목의 무승부, 배구 승자 3세트 아님, 배당 ≤ 1 → 거부하고 `data_issue(rejected)` | `base.validate` |
 | 중복 제거 | ① 공급업체 ID `match_source(provider, external_id)` ② 자연 키 `(리그, 현지 날짜, 홈, 원정, 경기 번호)`. 야구 더블헤더는 경기 번호로 구분 | `base.upsert_match` |
+| 상태 역행 방지 | 이미 끝난 경기에 늦게 갱신된 '예정' 자료가 오면 결과를 지우지 않고 `data_issue(status_regression)`만 남긴다 | `base.upsert_match` |
 | 변경 감지 | 레코드 해시(`payload_hash`)가 같으면 `unchanged`, 다르면 `updated`. 작업마다 받음·새로·변경·같음·거부 수를 남긴다 | `IngestRun` |
 | 이름 통일 | 팀·선수는 `team_alias`·`player_alias`(공급업체 ID → 내부 ID) | `base.team_id/player_id` |
 

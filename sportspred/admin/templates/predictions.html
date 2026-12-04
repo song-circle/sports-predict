@@ -5,8 +5,8 @@
 <p class="muted small">예측은 경기 시작 전에만 저장되고 고칠 수 없습니다(DB 트리거). 저장 시각은 DB가 찍습니다.</p>
 <div class="filters"><a class="{{ 'on' if not sport }}" href="?">전체</a>{% for s, label in SPORT_KO.items() %}<a class="{{ 'on' if s == sport }}" href="?sport={{ s }}">{{ label }}</a>{% endfor %}</div>
 <table><tr><th>경기 시각</th><th>종목</th><th>대진</th><th>확률</th><th></th><th>모델</th><th>저장 시각</th><th>리포트</th><th>결과</th></tr>
-{% for r in rows %}<tr><td>{{ r.kickoff_at|dt }}</td><td>{{ SPORT_KO[r.sport] }}</td><td><a href="/predictions/{{ r.prediction_id }}">{{ r.home }} vs {{ r.away }}</a></td>
-<td>{{ probbar(r.probs) }}</td><td class="small">{% for k, v in r.probs.items() %}{{ k }} {{ v|pct(0) }} {% endfor %}</td>
+{% for r in rows %}<tr><td style="white-space:nowrap">{{ r.kickoff_at|dt }}</td><td style="white-space:nowrap">{{ SPORT_KO[r.sport] }}</td><td><a href="/predictions/{{ r.prediction_id }}">{{ r.home }} vs {{ r.away }}</a></td>
+<td>{{ probbar(r.probs) }}</td><td class="small">{% for k, v in r.probs|ordered %}{{ k }} {{ v|pct(0) }} {% endfor %}</td>
 <td class="small">{{ r.model }} v{{ r.version }}</td><td class="small">{{ r.predicted_at|dt }}</td><td class="small">{{ r.reports or '-' }}</td>
 <td>{% if r.outcome %}{{ r.home_score }}:{{ r.away_score }} <span class="{{ 'ok' if r.correct else 'bad' }}">{{ '적중' if r.correct else '빗나감' }}</span>{% endif %}</td></tr>
 {% else %}<tr><td colspan="9" class="muted">표시할 예측이 없습니다. <code>python -m sportspred predict</code>로 만듭니다.</td></tr>{% endfor %}</table>

@@ -3,7 +3,7 @@
 {% block body %}
 <h1>{{ p.home }} vs {{ p.away }} <span class="muted small">{{ SPORT_KO[p.sport] }} · {{ p.kickoff_at|dt }}</span></h1>
 <div class="grid">
-{% for k, v in p.probs.items() %}<div class="card"><div class="k">{{ k }}</div><div class="v">{{ v|pct }}</div></div>{% endfor %}
+{% for k, v in p.probs|ordered %}<div class="card"><div class="k">{{ k }}</div><div class="v">{{ v|pct }}</div></div>{% endfor %}
 <div class="card"><div class="k">모델</div><div class="v" style="font-size:15px">{{ p.model }} v{{ p.version }}</div></div>
 <div class="card"><div class="k">결과</div><div class="v" style="font-size:15px">{% if p.outcome %}{{ p.home_score }}:{{ p.away_score }} ({{ p.outcome }}) {{ '적중' if p.correct else '빗나감' }}<br><span class="small">Brier {{ p.brier|num }}</span>{% else %}{{ p.status }}{% endif %}</div></div>
 </div>

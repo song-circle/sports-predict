@@ -10,6 +10,6 @@
  · 상태: {% for s in ["", "published", "rejected"] %}<a class="{{ 'on' if s == status }}" href="?lang={{ lang }}&status={{ s }}">{{ s or '전체' }}</a>{% endfor %}</div>
 <table><tr><th>#</th><th>경기</th><th>종목</th><th>언어</th><th>생성기</th><th>상태</th><th>검증</th><th>작성</th></tr>
 {% for r in rows %}<tr><td>{{ r.id }}</td><td><a href="/predictions/{{ r.prediction_id }}">{{ r.home }} vs {{ r.away }}</a> <span class="small muted">{{ r.kickoff_at|dt }}</span></td>
-<td>{{ SPORT_KO[r.sport] }}</td><td>{{ r.lang }}</td><td class="small">{{ r.generator }}</td><td>{{ tag(r.status) }}</td>
+<td style="white-space:nowrap">{{ SPORT_KO[r.sport] }}</td><td>{{ r.lang }}</td><td class="small">{{ r.generator }}</td><td>{{ tag(r.status) }}</td>
 <td class="small">{% if r.validation.ok %}통과{% else %}<span class="bad">숫자 "{{ r.validation.raw_numbers }}" 키 {{ r.validation.unknown_keys|join(',') }}</span>{% endif %}</td><td>{{ r.created_at|dt }}</td></tr>{% endfor %}</table>
 {% endblock %}

@@ -25,6 +25,7 @@ templates.env.filters["pct"] = lambda v, d=1: "-" if v is None else f"{float(v) 
 templates.env.filters["num"] = lambda v, d=3: "-" if v is None else f"{float(v):.{d}f}"
 templates.env.filters["won"] = lambda v: "-" if v is None else f"{int(v):,}원"
 templates.env.filters["dt"] = lambda v: "-" if v is None else v.astimezone().strftime("%Y-%m-%d %H:%M")
+templates.env.filters["ordered"] = lambda probs: [(k, probs[k]) for k in ("home", "draw", "away") if k in (probs or {})]
 templates.env.filters["tojson_pretty"] = lambda v: json.dumps(v, ensure_ascii=False, indent=1, default=str)
 
 

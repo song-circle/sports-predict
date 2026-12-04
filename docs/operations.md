@@ -23,8 +23,8 @@ python -m sportspred migrate                       # 표 만들기(번호 순서
 
 ```bash
 python -m sportspred collect football --start 2014 --end 2026      # 5대 리그 시즌 CSV (몇 분)
-python -m sportspred collect baseball --start 2023 --end 2026      # MLB, 경기마다 박스스코어(시즌당 약 10분)
-python -m sportspred collect basketball --start 2022 --end 2026    # NBA, 시즌 시작 연도 기준(시즌당 약 8분)
+python -m sportspred collect baseball --start 2021 --end 2026      # MLB, 경기마다 박스스코어(시즌당 약 10분)
+python -m sportspred collect basketball --start 2018 --end 2026    # NBA, 시즌 시작 연도 기준(시즌당 약 8분)
 python -m sportspred collect volleyball --start 2015 --end 2026    # V-리그 남녀(시즌당 약 1분)
 python -m sportspred check                                         # 정합성 검사
 ```

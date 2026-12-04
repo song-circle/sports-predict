@@ -4,7 +4,7 @@
 <h1>예측 vs 실제 결과</h1>
 <h2>최근 {{ days }}일 요약</h2>
 <table><tr><th>종목</th><th>모델</th><th class="n">채점</th><th class="n">정확도</th><th class="n">Brier</th><th class="n">Log Loss</th></tr>
-{% for r in summary %}<tr><td>{{ SPORT_KO[r.sport] }}</td><td>{{ r.model }} v{{ r.version }}</td><td class="n">{{ r.n }}</td><td class="n">{{ r.acc|pct }}</td><td class="n">{{ r.brier|num(4) }}</td><td class="n">{{ r.log_loss|num(4) }}</td></tr>
+{% for r in summary %}<tr><td style="white-space:nowrap">{{ SPORT_KO[r.sport] }}</td><td>{{ r.model }} v{{ r.version }}</td><td class="n">{{ r.n }}</td><td class="n">{{ r.acc|pct }}</td><td class="n">{{ r.brier|num(4) }}</td><td class="n">{{ r.log_loss|num(4) }}</td></tr>
 {% else %}<tr><td colspan="6" class="muted">채점된 예측이 아직 없습니다. 경기가 끝나면 <code>settle</code>이 자동으로 채점합니다.</td></tr>{% endfor %}</table>
 <h2>주별 추이</h2>
 <table><tr><th>주</th><th>종목</th><th class="n">경기</th><th class="n">정확도</th><th class="n">Brier</th></tr>
@@ -12,7 +12,7 @@
 <h2>경기별</h2>
 <div class="filters"><a class="{{ 'on' if not sport }}" href="?">전체</a>{% for s, label in SPORT_KO.items() %}<a class="{{ 'on' if s == sport }}" href="?sport={{ s }}">{{ label }}</a>{% endfor %}</div>
 <table><tr><th>경기 시각</th><th>대진</th><th>예측 확률</th><th>점수</th><th>결과</th><th>판정</th><th class="n">Brier</th><th class="n">Log Loss</th></tr>
-{% for r in rows %}<tr><td>{{ r.kickoff_at|dt }}</td><td><a href="/predictions/{{ r.prediction_id }}">{{ r.home }} vs {{ r.away }}</a></td>
-<td class="small">{% for k, v in r.probs.items() %}{{ k }} {{ v|pct(0) }} {% endfor %}</td><td>{{ r.home_score }}:{{ r.away_score }}</td><td>{{ r.outcome }}</td>
+{% for r in rows %}<tr><td style="white-space:nowrap">{{ r.kickoff_at|dt }}</td><td><a href="/predictions/{{ r.prediction_id }}">{{ r.home }} vs {{ r.away }}</a></td>
+<td class="small">{% for k, v in r.probs|ordered %}{{ k }} {{ v|pct(0) }} {% endfor %}</td><td>{{ r.home_score }}:{{ r.away_score }}</td><td>{{ r.outcome }}</td>
 <td class="{{ 'ok' if r.correct else 'bad' }}">{{ '적중' if r.correct else '빗나감' }}</td><td class="n">{{ r.brier|num }}</td><td class="n">{{ r.log_loss|num }}</td></tr>{% endfor %}</table>
 {% endblock %}

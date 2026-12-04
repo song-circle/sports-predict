@@ -82,8 +82,36 @@ def prediction_log(conn, limit: int = 300) -> str:
     return "\n".join(out) + "\n"
 
 
+def readme_summary(conn) -> str:
+    rows = ["| 종목 | 결과 | 대표 모델 | 검증 경기(시즌) | 정확도 | Brier | 기준선 Brier(결과 비율) | 시장 배당 Brier(같은 경기) |",
+            "|---|---|---|---:|---:|---:|---:|---:|"]
+    what = {"football": "홈/무/원정", "basketball": "승패", "baseball": "승패", "volleyball": "승패"}
+    for sport in SPORT_KO:
+        prim = registry.primary(sport)
+        r = conn.execute(
+            """SELECT b.* FROM backtest_run b JOIN model mo ON mo.id = b.model_id
+               WHERE mo.sport = %s AND mo.name = %s AND mo.version = %s ORDER BY b.id DESC LIMIT 1""",
+            (sport, prim.name, prim.version)).fetchone()
+        base = conn.execute(
+            """SELECT b.metrics FROM backtest_run b JOIN model mo ON mo.id = b.model_id
+               WHERE mo.sport = %s AND mo.name = 'base_rate' ORDER BY b.id DESC LIMIT 1""", (sport,)).fetchone()
+        if not r:
+            continue
+        m, mk = r["metrics"], r["baselines"].get("market_pre_odds")
+        mk_txt = f"{_f(mk['brier'])} (모델 {_f(r['baselines']['model_on_same_matches']['brier'])}, {mk['n']:,}경기)" if mk else "-"
+        rows.append(f"| {SPORT_KO[sport]} | {what[sport]} | `{prim.name}` | {r['n_matches']:,} ({len(r['by_season'])}) | {_p(m['accuracy'])} | "
+                    f"{_f(m['brier'])} | {_f(base['metrics']['brier']) if base else '-'} | {mk_txt} |")
+    return "\n".join(rows) + "\n\nBrier는 결과 클래스 전체 합(낮을수록 좋음, 승패 종목은 0.5가 동전 던지기)."
+
+
 def export(conn) -> list[str]:
     DOCS.mkdir(exist_ok=True)
+    readme = DOCS.parent / "README.md"
+    text = readme.read_text(encoding="utf-8")
+    a, b = "<!-- results:start -->", "<!-- results:end -->"
+    if a in text and b in text:
+        text = text[:text.index(a) + len(a)] + "\n" + readme_summary(conn) + "\n" + text[text.index(b):]
+        readme.write_text(text, encoding="utf-8")
     (DOCS / "backtest-report.md").write_text(backtest_report(conn), encoding="utf-8")
     (DOCS / "prediction-log.md").write_text(prediction_log(conn), encoding="utf-8")
-    return ["docs/backtest-report.md", "docs/prediction-log.md"]
+    return ["README.md", "docs/backtest-report.md", "docs/prediction-log.md"]
