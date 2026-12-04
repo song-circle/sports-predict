@@ -53,7 +53,8 @@ def predict(conn, sport: str, days: int = 7, now: datetime | None = None) -> dic
     for i, r in enumerate(upcoming.itertuples(index=False)):
         if int(r.match_id) in existing:
             continue
-        feats = {c: _jsonable(getattr(r, c)) for c in spec.features or fm.FEATURES}
+        # 모델 입력 변수 + 종목 전체 변수(리포트가 설명에 쓰는 값)
+        feats = {c: _jsonable(getattr(r, c)) for c in dict.fromkeys(list(spec.features) + list(fm.FEATURES))}
         feats["_context"] = {c: _jsonable(getattr(r, c)) for c in CONTEXT_COLS}
         feats["_train_n"] = len(train)
         conn.execute(

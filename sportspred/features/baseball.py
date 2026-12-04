@@ -33,10 +33,16 @@ FEATURES = [
     "games_h", "games_a",
 ]
 
+# 홈 − 원정 차이 변수: 같은 정보를 절반의 계수로 담아 표본이 적은 야구에서 과적합을 줄인다
+DIFF_OF = ["sp_fip", "sp_ip", "pen_fip", "pen_ip3", "obp", "slg", "win10", "rd10"]
+DIFF_FEATURES = ["elo_diff"] + [f"{k}_d" for k in DIFF_OF]
+
 MODELS = [
     ModelSpec("baseball", "base_rate", 1, "학습 기간 홈 승률(기준선)", "base_rate"),
     ModelSpec("baseball", "elo_logit", 1, "Elo 점수 차 → 로지스틱 회귀", "logit", ["elo_diff"]),
-    ModelSpec("baseball", "logit_full", 1, "선발·불펜·타격·Elo 전체 변수 로지스틱 회귀(표준화, L2)", "logit", FEATURES, {"C": 0.05}, primary=True),
+    ModelSpec("baseball", "logit_diff", 1, "선발·불펜·타격·최근 경기력의 홈−원정 차이 + Elo 로지스틱 회귀(강한 L2)", "logit",
+              DIFF_FEATURES, {"C": 0.005}, primary=True),
+    ModelSpec("baseball", "logit_full", 1, "선발·불펜·타격·Elo 전체 변수 로지스틱 회귀(표준화, L2)", "logit", FEATURES, {"C": 0.02}),
     ModelSpec("baseball", "gbm", 1, "전체 변수 그래디언트 부스팅(얕은 트리)", "gbm", FEATURES, {"min_samples_leaf": 120}),
 ]
 
@@ -138,4 +144,7 @@ class BaseballState:
 def build(df: pd.DataFrame, conn) -> pd.DataFrame:
     """경기 표에 변수 열을 붙여 돌려준다(경기 전 정보만). 투수 기록은 conn에서 읽는다."""
     st = BaseballState(load_players(conn, "baseball"))
-    return walk(df, st.features, st.update)
+    out = walk(df, st.features, st.update)
+    for k in DIFF_OF:
+        out[f"{k}_d"] = out[f"{k}_h"] - out[f"{k}_a"]
+    return out
