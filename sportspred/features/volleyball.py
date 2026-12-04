@@ -30,7 +30,7 @@ MODELS = [
     ModelSpec("volleyball", "base_rate", 1, "학습 기간 홈 승률(기준선)", "base_rate"),
     ModelSpec("volleyball", "elo_logit", 1, "Elo 점수 차 → 로지스틱 회귀", "logit", ["elo_diff"]),
     ModelSpec("volleyball", "logit_full", 1, "세트·공격·블로킹·서브·리시브·결장·Elo 전체 변수 로지스틱 회귀(표준화, L2)", "logit",
-              FEATURES, {"C": 0.05}, primary=True),
+              FEATURES, {"C": 0.01}, primary=True),
     ModelSpec("volleyball", "gbm", 1, "전체 변수 그래디언트 부스팅(얕은 트리)", "gbm", FEATURES, {"min_samples_leaf": 60}),
 ]
 
@@ -45,7 +45,7 @@ def _div(a, b):
 class VolleyballState:
     def __init__(self, players: dict[int, dict[int, list[dict]]]):
         self.players = players
-        self.elo = Elo(k=24, home_adv=30, season_regress=0.3, mov=True)
+        self.elo = Elo(k=32, home_adv=30, season_regress=0.3, mov=True)
         self.log = TeamLog(maxlen=40)
         self.ew = {k: EW(ALPHA, d) for k, d in DEFAULTS.items()}
         self.last_date: dict[int, pd.Timestamp] = {}

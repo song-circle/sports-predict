@@ -166,6 +166,14 @@ def cmd_admin(args) -> None:
     uvicorn.run("sportspred.admin.app:app", host=args.host, port=args.port)
 
 
+def cmd_export_docs(args) -> None:
+    from sportspred import docs_export
+
+    with db.session() as conn:
+        print("
+".join(docs_export.export(conn)))
+
+
 def cmd_monitor(args) -> None:
     from sportspred import monitor
 
@@ -243,6 +251,7 @@ def main(argv: list[str] | None = None) -> None:
     ad.add_argument("--host", default="127.0.0.1")
     ad.add_argument("--port", type=int, default=8000)
     ad.set_defaults(fn=cmd_admin)
+    sub.add_parser("export-docs", help="write backtest report and prediction log markdown from the DB").set_defaults(fn=cmd_export_docs)
     sub.add_parser("daily", help="collect recent -> check -> settle -> predict -> monitor").set_defaults(fn=cmd_daily)
 
     args = p.parse_args(argv)

@@ -216,13 +216,20 @@ def _league_season(conn, rec: MatchRecord) -> tuple[int, int]:
     return league_id, season_id
 
 
-def team_id(conn, provider: str, sport: str, external_id: str, name: str) -> int:
+def team_id(conn, provider: str, sport: str, external_id: str, name: str, as_of: date | None = None) -> int:
     row = conn.execute("SELECT team_id FROM team_alias WHERE provider = %s AND external_id = %s", (provider, external_id)).fetchone()
     if row:
+        if as_of is not None:
+            # 더 최근 경기에서 다른 이름이 오면 표시 이름을 바꾼다(같은 이름의 다른 팀이 있으면 그대로 둔다)
+            conn.execute(
+                """UPDATE team t SET name = %s, name_as_of = %s WHERE t.id = %s AND (t.name_as_of IS NULL OR t.name_as_of < %s)
+                   AND NOT EXISTS (SELECT 1 FROM team o WHERE o.sport = t.sport AND o.name = %s AND o.id <> t.id)""",
+                (name, as_of, row["team_id"], as_of, name))
         return row["team_id"]
     tid = conn.execute(
-        "INSERT INTO team (sport, name) VALUES (%s, %s) ON CONFLICT (sport, name) DO UPDATE SET name = EXCLUDED.name RETURNING id",
-        (sport, name),
+        """INSERT INTO team (sport, name, name_as_of) VALUES (%s, %s, %s)
+           ON CONFLICT (sport, name) DO UPDATE SET name = EXCLUDED.name RETURNING id""",
+        (sport, name, as_of),
     ).fetchone()["id"]
     conn.execute("INSERT INTO team_alias (provider, external_id, team_id) VALUES (%s, %s, %s)", (provider, external_id, tid))
     return tid
@@ -248,8 +255,8 @@ def upsert_match(conn, provider: str, rec: MatchRecord) -> tuple[str, int]:
         return "unchanged", src["match_id"]
 
     league_id, season_id = _league_season(conn, rec)
-    home = team_id(conn, provider, rec.sport, rec.home_external_id, rec.home_name)
-    away = team_id(conn, provider, rec.sport, rec.away_external_id, rec.away_name)
+    home = team_id(conn, provider, rec.sport, rec.home_external_id, rec.home_name, rec.match_date)
+    away = team_id(conn, provider, rec.sport, rec.away_external_id, rec.away_name, rec.match_date)
     values = dict(kickoff_at=rec.kickoff_at, status=rec.status, home_score=rec.home_score, away_score=rec.away_score, result=rec.result())
 
     match_id = src["match_id"] if src else None
