@@ -79,3 +79,15 @@ def test_team_display_name_follows_latest_season(conn):
     names = {r["name"] for r in conn.execute("SELECT t.name FROM team t JOIN team_alias a ON a.team_id = t.id WHERE a.external_id = '2004'")}
     assert names == {"흥국생명 새 이름"}
     assert conn.execute("SELECT count(*) AS n FROM team WHERE sport = 'volleyball'").fetchone()["n"] == 2
+
+
+def test_nba_undecided_matchup_is_skipped_and_same_name_rejected():
+    import pytest
+    from sportspred.ingest.base import Rejected
+    ev = {"id": "1", "date": "2026-12-08T05:00Z", "season": {"year": 2027, "type": 2},
+          "status": {"type": {"name": "STATUS_SCHEDULED", "state": "pre", "completed": False}},
+          "competitions": [{"competitors": [{"homeAway": "home", "team": {"id": "-1", "displayName": "TBD"}},
+                                            {"homeAway": "away", "team": {"id": "-2", "displayName": "TBD"}}]}]}
+    assert nba_espn.undecided(ev)
+    with pytest.raises(Rejected):
+        validate(nba_espn.parse_event(ev, None))

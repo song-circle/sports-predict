@@ -86,7 +86,7 @@ DRAWLESS = {"basketball", "baseball", "volleyball"}
 
 
 def validate(rec: MatchRecord) -> None:
-    if rec.home_external_id == rec.away_external_id:
+    if rec.home_external_id == rec.away_external_id or rec.home_name == rec.away_name:
         raise Rejected("home and away are the same team")
     if rec.kickoff_at.tzinfo is None:
         raise Rejected("kickoff_at has no timezone")

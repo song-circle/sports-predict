@@ -32,6 +32,12 @@ def season_label(year: int) -> str:
     return f"{year - 1}-{str(year)[2:]}"
 
 
+def undecided(ev: dict) -> bool:
+    """아직 대진이 정해지지 않은 경기(NBA컵 토너먼트 등: 팀 id가 음수, 이름 'TBD')."""
+    teams = [c.get("team", {}) for c in ev["competitions"][0]["competitors"]]
+    return any(str(t.get("id", "")).startswith("-") or t.get("displayName") == "TBD" for t in teams)
+
+
 def american_to_decimal(ml: float) -> float:
     return 1 + ml / 100 if ml > 0 else 1 + 100 / abs(ml)
 
@@ -149,6 +155,8 @@ class NBA:
         d = start
         while d <= end:
             for ev in self.scoreboard(d):
+                if undecided(ev):
+                    continue
                 st = status_of(ev)
                 if st == "finished" and str(ev["id"]) in skip:
                     continue
@@ -160,5 +168,6 @@ class NBA:
 
 
 def season_range(end_year: int) -> tuple[date, date]:
-    """시즌(끝나는 해) 정규 시즌 날짜 범위(여유 있게)."""
-    return date(end_year - 1, 10, 1), date(end_year, 4, 30)
+    """시즌(끝나는 해) 정규 시즌 날짜 범위. 보통 10월~4월이지만 2019-20(8월 버블)·2020-21(5월 종료)이 있어 8월까지 본다.
+    정규 시즌이 아닌 경기(플레이오프)는 scoreboard에서 season.type으로 거른다."""
+    return date(end_year - 1, 10, 1), date(end_year, 8, 31)
