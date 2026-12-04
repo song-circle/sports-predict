@@ -111,7 +111,10 @@ def build_facts(sport: str, probs: dict, features: dict, lang: str) -> dict:
         "home": {"value": ctx.get("home", ""), "label": {"ko": "홈팀", "en": "home team", "ja": "ホーム"}[lang]},
         "away": {"value": ctx.get("away", ""), "label": {"ko": "원정팀", "en": "away team", "ja": "アウェー"}[lang]},
     }
-    for o, p in probs.items():
+    for o in ORDER:
+        if o not in probs:
+            continue
+        p = probs[o]
         facts[f"p_{o}"] = {"value": f"{p:.0%}", "label": OUTCOME_LABEL[lang][o] + {"ko": " 확률", "en": " probability", "ja": "確率"}[lang]}
     for spec in F[sport]:
         key, fmt = spec[0], spec[1]
@@ -133,16 +136,24 @@ def validate(draft: dict, facts: dict) -> dict:
             "raw_numbers": "".join(digits)[:50], "placeholders_used": sorted(set(keys))}
 
 
-def render(draft: dict, facts: dict, probs: dict, lang: str) -> str:
+ORDER = ["home", "draw", "away"]   # DB(jsonb)는 키를 정렬해 돌려주므로 표시 순서를 따로 둔다
+
+
+def render(draft: dict, facts: dict, probs: dict, lang: str, by_llm: bool = True) -> str:
     sub = lambda s: PLACEHOLDER.sub(lambda m: str(facts[m.group(1)]["label" if m.group(2) else "value"]), s)   # noqa: E731
     head = {"ko": "모델 예측 확률", "en": "Model probabilities", "ja": "モデル予測確率"}[lang]
     lines = [f"# {sub(draft['headline'])}", "", f"**{head}**: " +
-             " / ".join(f"{OUTCOME_LABEL[lang][o]} {facts[f'p_{o}']['value']}" for o in probs), "", sub(draft["summary"]), ""]
+             " / ".join(f"{OUTCOME_LABEL[lang][o]} {facts[f'p_{o}']['value']}" for o in ORDER if o in probs), "", sub(draft["summary"]), ""]
     for k in draft.get("factors", []):
         lines.append(f"- {sub(k['text'])}")
-    note = {"ko": "확률과 수치는 예측 모델 기록에서 그대로 옮겼고, 문장은 생성형 AI가 썼습니다.",
-            "en": "Probabilities and figures are copied from the prediction model's record; the prose was written by generative AI.",
-            "ja": "確率と数値は予測モデルの記録から転記し、文章は生成AIが作成しました。"}[lang]
+    if by_llm:
+        note = {"ko": "확률과 수치는 예측 모델 기록에서 그대로 옮겼고, 문장은 생성형 AI가 썼습니다.",
+                "en": "Probabilities and figures are copied from the prediction model's record; the prose was written by generative AI.",
+                "ja": "確率と数値は予測モデルの記録から転記し、文章は生成AIが作成しました。"}[lang]
+    else:
+        note = {"ko": "확률과 수치는 예측 모델 기록에서 그대로 옮겼습니다(정해진 문장 틀).",
+                "en": "Probabilities and figures are copied from the prediction model's record (fixed template).",
+                "ja": "確率と数値は予測モデルの記録から転記しました(定型文)。"}[lang]
     return "\n".join(lines + ["", f"_{note}_"])
 
 
@@ -218,7 +229,8 @@ def make_report(sport: str, probs: dict, features: dict, lang: str, client=None)
             feedback = f"unknown keys {v['unknown_keys']}, typed numbers '{v['raw_numbers']}'"
     draft = template_draft(sport, facts, probs, lang)
     v = validate(draft, facts)
-    return Report(lang, "template", facts, draft, render(draft, facts, probs, lang), v, "published" if v["ok"] else "rejected")
+    return Report(lang, "template", facts, draft, render(draft, facts, probs, lang, by_llm=False), v,
+                  "published" if v["ok"] else "rejected")
 
 
 def default_client():
