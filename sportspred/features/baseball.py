@@ -64,7 +64,7 @@ def fip(lines: list[dict], prior_ip: float = 0.0) -> float:
 class BaseballState:
     def __init__(self, pitchers: dict[int, dict[int, list[dict]]]):
         self.pitchers = pitchers
-        self.elo = Elo(k=6, home_adv=24, season_regress=0.33, mov=True)
+        self.elo = Elo(k=4, home_adv=24, season_regress=0.33, mov=True)
         self.log = TeamLog(maxlen=40)
         self.sp: dict[str, deque] = defaultdict(lambda: deque(maxlen=SP_N))   # 투수 → 최근 선발 기록
         self.sp_last: dict[str, pd.Timestamp] = {}
