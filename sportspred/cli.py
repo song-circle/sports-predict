@@ -44,6 +44,30 @@ def cmd_collect(args) -> None:
         raise SystemExit(f"unknown sport {sport}")
 
 
+def cmd_backtest(args) -> None:
+    from sportspred.evaluate import backtest
+    from sportspred.features.common import load_matches, market_probs
+    from sportspred.models import registry
+
+    fm = registry.feature_module(args.sport)
+    leagues = args.leagues.split(",") if args.leagues else None
+    with db.session() as conn:
+        frame = fm.build(load_matches(conn, args.sport, leagues))
+        market = market_probs(conn, args.sport) if args.sport == "football" else None
+        seasons = sorted(frame.loc[frame["status"] == "finished", "season"].unique())
+        test_seasons = seasons[-args.test_seasons:]
+        for spec in registry.models(args.sport):
+            if args.model and spec.name != args.model:
+                continue
+            res = backtest.run(frame, spec, test_seasons, burn_in=args.burn_in, market=market)
+            run_id = backtest.save(conn, res, scope=",".join(leagues) if leagues else "all") if not args.dry else None
+            m = res.metrics
+            print(f"{spec.name:12s} v{spec.version} run={run_id} n={m['n']} acc={m['accuracy']:.4f} brier={m['brier']:.4f} "
+                  f"logloss={m['log_loss']:.4f} ece={m['ece']:.4f}" + (f" rps={m['rps']:.4f}" if 'rps' in m else ""))
+            if res.baselines:
+                print("   ", json.dumps({k: {kk: round(vv, 4) for kk, vv in v.items()} for k, v in res.baselines.items()}))
+
+
 def cmd_check(args) -> None:
     with db.session() as conn:
         print(json.dumps(quality.run_all(conn)))
@@ -62,6 +86,15 @@ def main(argv: list[str] | None = None) -> None:
     c.add_argument("--end", type=int, default=2025, help="last season start year")
     c.add_argument("--fixtures", action="store_true", help="upcoming fixtures instead of seasons")
     c.set_defaults(fn=cmd_collect)
+
+    b = sub.add_parser("backtest", help="walk-forward backtest of every model of a sport")
+    b.add_argument("sport", choices=["football", "basketball", "baseball", "volleyball"])
+    b.add_argument("--leagues", default=None)
+    b.add_argument("--model", default=None)
+    b.add_argument("--test-seasons", type=int, default=8)
+    b.add_argument("--burn-in", type=int, default=1)
+    b.add_argument("--dry", action="store_true", help="do not save to DB")
+    b.set_defaults(fn=cmd_backtest)
 
     sub.add_parser("check", help="run data integrity checks").set_defaults(fn=cmd_check)
 
