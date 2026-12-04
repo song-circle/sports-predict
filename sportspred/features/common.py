@@ -38,17 +38,58 @@ def load_matches(conn, sport: str, leagues: Iterable[str] | None = None) -> pd.D
     return df
 
 
-def market_probs(conn, sport: str, bookmaker: str = "market_avg", kind: str = "pre") -> dict[int, dict[str, float]]:
+MARKET_BOOK = {"football": "market_avg", "basketball": "espn_%"}   # 종목별 기준선 배당(LIKE 패턴)
+
+
+def market_probs(conn, sport: str, bookmaker: str | None = None, kind: str = "pre") -> dict[int, dict[str, float]]:
     """배당의 역수를 합이 1이 되게 나눈 시장 확률(마진 제거). 비교 기준선으로만 쓴다."""
+    bookmaker = bookmaker or MARKET_BOOK.get(sport)
+    if not bookmaker:
+        return {}
     rows = conn.execute(
         """SELECT o.match_id, o.outcome, o.price FROM odds o JOIN match m ON m.id = o.match_id
-           WHERE m.sport = %s AND o.bookmaker = %s AND o.kind = %s""",
+           WHERE m.sport = %s AND o.bookmaker LIKE %s AND o.kind = %s""",
         (sport, bookmaker, kind),
     ).fetchall()
     inv: dict[int, dict[str, float]] = defaultdict(dict)
     for r in rows:
         inv[r["match_id"]][r["outcome"]] = 1.0 / float(r["price"])
     return {mid: {k: v / sum(d.values()) for k, v in d.items()} for mid, d in inv.items()}
+
+
+def load_players(conn, sport: str) -> dict[int, dict[int, list[dict]]]:
+    """match_id → team_id → 선수 기록 목록(선발 먼저). 기록에 pid(공급업체 선수 id)·minutes·started 포함."""
+    rows = conn.execute(
+        """SELECT pm.match_id, pm.team_id, pm.started, pm.minutes, pm.stats, pa.external_id AS pid
+           FROM player_match pm JOIN match m ON m.id = pm.match_id
+           JOIN player_alias pa ON pa.player_id = pm.player_id
+           WHERE m.sport = %s""", (sport,)).fetchall()
+    out: dict[int, dict[int, list[dict]]] = defaultdict(lambda: defaultdict(list))
+    for r in rows:
+        line = {**(r["stats"] or {}), "pid": r["pid"], "started": bool(r["started"]),
+                "minutes": float(r["minutes"]) if r["minutes"] is not None else 0.0}
+        lst = out[r["match_id"]][r["team_id"]]
+        if line["started"]:
+            lst.insert(0, line)
+        else:
+            lst.append(line)
+    return out
+
+
+class EW:
+    """지수 가중 평균(최근 경기일수록 크게). n이 적으면 기본값 쪽으로."""
+
+    def __init__(self, alpha: float, default: float):
+        self.alpha, self.default = alpha, default
+        self.v: dict = {}
+
+    def get(self, key) -> float:
+        return self.v.get(key, self.default)
+
+    def add(self, key, x: float | None) -> None:
+        if x is None:
+            return
+        self.v[key] = x if key not in self.v else (1 - self.alpha) * self.v[key] + self.alpha * x
 
 
 class Elo:

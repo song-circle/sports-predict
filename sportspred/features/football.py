@@ -105,7 +105,7 @@ class FootballState:
         self.last_date[h] = self.last_date[a] = r.kickoff_at
 
 
-def build(df: pd.DataFrame) -> pd.DataFrame:
+def build(df: pd.DataFrame, conn=None) -> pd.DataFrame:
     """경기 표에 변수 열을 붙여 돌려준다(경기 전 정보만)."""
     st = FootballState()
     return walk(df, st.features, st.update)
