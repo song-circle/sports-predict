@@ -277,6 +277,17 @@ def upsert_match(conn, provider: str, rec: MatchRecord) -> tuple[str, int]:
         ).fetchone()["id"]
         state = "inserted"
     else:
+        cur = conn.execute("SELECT status FROM match WHERE id = %s", (match_id,)).fetchone()
+        if cur["status"] == "finished" and rec.status in ("scheduled", "live"):
+            # 늦게 갱신되는 일정 파일이 끝난 경기를 '예정'으로 되돌리지 못하게 한다(결과는 지우지 않는다)
+            conn.execute(
+                """INSERT INTO data_issue (severity, kind, match_id, detail) VALUES ('warning', 'status_regression', %s, %s)""",
+                (match_id, json.dumps({"provider": provider, "external_id": rec.external_id, "incoming": rec.status})))
+            conn.execute(
+                """INSERT INTO match_source (provider, external_id, match_id, payload_hash) VALUES (%s, %s, %s, %s)
+                   ON CONFLICT (provider, external_id) DO UPDATE SET payload_hash = EXCLUDED.payload_hash, last_seen = now()""",
+                (provider, rec.external_id, match_id, h))
+            return "unchanged", match_id
         conn.execute(
             "UPDATE match SET kickoff_at = %s, match_date = %s, status = %s, home_score = %s, away_score = %s, result = %s, updated_at = now() WHERE id = %s",
             (values["kickoff_at"], rec.match_date, values["status"], values["home_score"], values["away_score"], values["result"], match_id),

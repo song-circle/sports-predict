@@ -31,6 +31,8 @@ MODELS = [
     ModelSpec("basketball", "elo_logit", 1, "Elo 점수 차 → 로지스틱 회귀", "logit", ["elo_diff"]),
     ModelSpec("basketball", "logit_full", 1, "효율·4요소·결장·휴식·Elo 전체 변수 로지스틱 회귀(표준화, L2)", "logit", FEATURES,
               {"C": 0.05}, primary=True),
+    ModelSpec("basketball", "logit_no_absence", 1, "logit_full에서 결장 변수만 뺀 비교 모델(결장 정보의 값어치 측정)", "logit",
+              [f for f in FEATURES if not f.startswith("miss_")], {"C": 0.05}),
     ModelSpec("basketball", "gbm", 1, "전체 변수 그래디언트 부스팅(얕은 트리)", "gbm", FEATURES, {"min_samples_leaf": 100}),
 ]
 

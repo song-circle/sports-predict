@@ -91,3 +91,13 @@ def test_nba_undecided_matchup_is_skipped_and_same_name_rejected():
     assert nba_espn.undecided(ev)
     with pytest.raises(Rejected):
         validate(nba_espn.parse_event(ev, None))
+
+
+def test_finished_match_is_not_reverted_by_stale_schedule(conn):
+    ensure_provider(conn, kovo.PROVIDER, kovo.PROVIDER_NAME, kovo.LICENCE)
+    with IngestRun(conn, kovo.PROVIDER, "t") as run:
+        run.save(kovo.parse_game(kovo_game(), None, 2025))                      # 끝난 경기
+        run.save(kovo.parse_game(kovo_game(hs=0, as_=0), None, 2025))           # 같은 경기, 늦게 갱신된 '예정' 자료
+    m = conn.execute("SELECT status, home_score FROM match").fetchone()
+    assert m == {"status": "finished", "home_score": 3}
+    assert conn.execute("SELECT kind FROM data_issue").fetchone()["kind"] == "status_regression"
