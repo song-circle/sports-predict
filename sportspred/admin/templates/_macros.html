@@ -1,0 +1,8 @@
+{% macro probbar(probs) -%}
+<div class="bar" title="{% for k, v in probs.items() %}{{ k }} {{ v|pct(0) }} {% endfor %}">
+  {% set colors = {"home": "#2457c5", "draw": "#9aa5b1", "away": "#d9822b"} %}
+  {% for k, v in probs.items() %}<span style="width:{{ v * 100 }}%;background:{{ colors[k] }}"></span>{% endfor %}
+</div>
+{%- endmacro %}
+
+{% macro tag(v) -%}<span class="tag {{ v }}">{{ v }}</span>{%- endmacro %}

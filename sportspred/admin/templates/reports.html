@@ -1,0 +1,15 @@
+{% extends "base.html" %}{% from "_macros.html" import tag %}
+{% block title %}리포트{% endblock %}
+{% block body %}
+<h1>AI 분석 리포트(다국어)</h1>
+<p class="muted small">LLM은 문장만 쓰고 수치는 {{ '{{키}}' }} 자리표시자로만 씁니다. 직접 쓴 숫자나 없는 키가 있으면 rejected로 남고 게시되지 않습니다.</p>
+<table><tr><th>언어</th><th>상태</th><th>생성기</th><th class="n">개수</th></tr>
+{% for c in counts %}<tr><td>{{ c.lang }}</td><td>{{ tag(c.status) }}</td><td>{{ c.generator }}</td><td class="n">{{ c.n }}</td></tr>{% else %}<tr><td colspan="4" class="muted">아직 리포트가 없습니다.</td></tr>{% endfor %}</table>
+<h2>목록</h2>
+<div class="filters">언어: {% for l in ["", "ko", "en", "ja"] %}<a class="{{ 'on' if l == lang }}" href="?lang={{ l }}&status={{ status }}">{{ l or '전체' }}</a>{% endfor %}
+ · 상태: {% for s in ["", "published", "rejected"] %}<a class="{{ 'on' if s == status }}" href="?lang={{ lang }}&status={{ s }}">{{ s or '전체' }}</a>{% endfor %}</div>
+<table><tr><th>#</th><th>경기</th><th>종목</th><th>언어</th><th>생성기</th><th>상태</th><th>검증</th><th>작성</th></tr>
+{% for r in rows %}<tr><td>{{ r.id }}</td><td><a href="/predictions/{{ r.prediction_id }}">{{ r.home }} vs {{ r.away }}</a> <span class="small muted">{{ r.kickoff_at|dt }}</span></td>
+<td>{{ SPORT_KO[r.sport] }}</td><td>{{ r.lang }}</td><td class="small">{{ r.generator }}</td><td>{{ tag(r.status) }}</td>
+<td class="small">{% if r.validation.ok %}통과{% else %}<span class="bad">숫자 "{{ r.validation.raw_numbers }}" 키 {{ r.validation.unknown_keys|join(',') }}</span>{% endif %}</td><td>{{ r.created_at|dt }}</td></tr>{% endfor %}</table>
+{% endblock %}

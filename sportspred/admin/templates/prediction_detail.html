@@ -1,0 +1,21 @@
+{% extends "base.html" %}{% from "_macros.html" import probbar, tag %}
+{% block title %}예측 #{{ p.prediction_id }}{% endblock %}
+{% block body %}
+<h1>{{ p.home }} vs {{ p.away }} <span class="muted small">{{ SPORT_KO[p.sport] }} · {{ p.kickoff_at|dt }}</span></h1>
+<div class="grid">
+{% for k, v in p.probs.items() %}<div class="card"><div class="k">{{ k }}</div><div class="v">{{ v|pct }}</div></div>{% endfor %}
+<div class="card"><div class="k">모델</div><div class="v" style="font-size:15px">{{ p.model }} v{{ p.version }}</div></div>
+<div class="card"><div class="k">결과</div><div class="v" style="font-size:15px">{% if p.outcome %}{{ p.home_score }}:{{ p.away_score }} ({{ p.outcome }}) {{ '적중' if p.correct else '빗나감' }}<br><span class="small">Brier {{ p.brier|num }}</span>{% else %}{{ p.status }}{% endif %}</div></div>
+</div>
+<p class="small muted">저장 {{ p.predicted_at|dt }} · 변수 기준 시각 {{ p.features_as_of|dt }}(이 시각 이전 경기 결과만 사용)</p>
+<h2>리포트(다국어)</h2>
+<form method="post" action="/predictions/{{ p.prediction_id }}/report"><button class="primary">리포트 만들기(ko·en·ja)</button></form>
+{% for r in reports %}
+<h2>{{ r.lang }} · {{ r.generator }} {{ tag(r.status) }}</h2>
+<div class="two"><pre>{{ r.rendered }}</pre>
+<div><div class="small muted">검증: 자리표시자 {{ r.validation.placeholders_used|join(', ') }}{% if r.validation.raw_numbers %} · <span class="bad">직접 쓴 숫자 "{{ r.validation.raw_numbers }}"</span>{% endif %}{% if r.validation.unknown_keys %} · <span class="bad">없는 키 {{ r.validation.unknown_keys|join(', ') }}</span>{% endif %}</div>
+<pre class="small">{{ r.draft|tojson_pretty }}</pre></div></div>
+{% endfor %}
+<h2>예측에 쓴 변수(리포트 수치의 유일한 출처)</h2>
+<pre class="small">{{ p.features|tojson_pretty }}</pre>
+{% endblock %}

@@ -1,0 +1,48 @@
+{% extends "base.html" %}{% from "_macros.html" import tag %}
+{% block title %}대시보드{% endblock %}
+{% block body %}
+<h1>대시보드</h1>
+<div class="grid">
+  <div class="card"><div class="k">회원</div><div class="v">{{ svc.members }}</div><div class="small muted">최근 30일 +{{ svc.new30 }}</div></div>
+  <div class="card"><div class="k">활성 구독</div><div class="v">{{ svc.active_subs }}</div></div>
+  <div class="card"><div class="k">월 반복 매출(MRR)</div><div class="v">{{ svc.mrr|won }}</div></div>
+  <div class="card"><div class="k">최근 30일 결제</div><div class="v">{{ svc.revenue30|won }}</div><div class="small bad">실패 {{ svc.failed30 }}건</div></div>
+  <div class="card"><div class="k">24시간 이용</div><div class="v">{{ svc.usage24 }}</div></div>
+  <div class="card"><div class="k">열린 알림</div><div class="v"><a href="/alerts">
+    <span class="critical">{{ alerts.get('critical', 0) }}</span> / <span class="warning">{{ alerts.get('warning', 0) }}</span> / {{ alerts.get('info', 0) }}</a></div>
+    <div class="small muted">심각 / 경고 / 정보</div></div>
+</div>
+
+<h2>공급업체(API) 상태</h2>
+<table>
+<tr><th>공급업체</th><th>마지막 작업</th><th>마지막 성공</th><th class="n">7일 작업</th><th class="n">7일 실패</th><th class="n">평균 소요(초)</th><th>최근 오류</th></tr>
+{% for p in providers %}
+<tr><td>{{ p.name }}<div class="small muted">{{ p.code }}</div></td><td>{{ tag(p.last_status) }}</td><td>{{ p.last_ok|dt }}</td>
+<td class="n">{{ p.runs7 }}</td><td class="n {{ 'bad' if p.failed7 }}">{{ p.failed7 }}</td><td class="n">{{ p.avg_sec|num(0) }}</td>
+<td class="small">{{ (p.last_error or '')[:120] }}</td></tr>
+{% endfor %}
+</table>
+
+<div class="two">
+<div>
+<h2>종목별 데이터</h2>
+<table>
+<tr><th>종목</th><th class="n">경기</th><th class="n">결과 있음</th><th class="n">예정</th><th>자료 시작</th><th>최근 결과</th></tr>
+{% for d in data %}
+<tr><td>{{ SPORT_KO[d.sport] }}</td><td class="n">{{ d.matches }}</td><td class="n">{{ d.finished }}</td><td class="n">{{ d.upcoming }}</td>
+<td>{{ d.first|dt }}</td><td>{{ d.last_result|dt }}</td></tr>
+{% endfor %}
+</table>
+</div>
+<div>
+<h2>최근 30일 실전 예측 성적</h2>
+<table>
+<tr><th>종목</th><th>모델</th><th class="n">채점</th><th class="n">정확도</th><th class="n">Brier</th><th class="n">Log Loss</th></tr>
+{% for r in live %}
+<tr><td>{{ SPORT_KO[r.sport] }}</td><td>{{ r.model }} v{{ r.version }}</td><td class="n">{{ r.n }}</td><td class="n">{{ r.acc|pct }}</td>
+<td class="n">{{ r.brier|num }}</td><td class="n">{{ r.log_loss|num }}</td></tr>
+{% else %}<tr><td colspan="6" class="muted">아직 채점된 실전 예측이 없습니다.</td></tr>{% endfor %}
+</table>
+</div>
+</div>
+{% endblock %}

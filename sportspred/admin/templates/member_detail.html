@@ -1,0 +1,22 @@
+{% extends "base.html" %}{% from "_macros.html" import tag %}
+{% block title %}{{ m.email }}{% endblock %}
+{% block body %}
+<h1>{{ m.name }} <span class="muted">{{ m.email }}</span> {{ tag(m.status) }}</h1>
+<form class="inline" method="post" action="/members/{{ m.id }}/status">
+  {% if m.status == 'active' %}<input type="hidden" name="status" value="suspended"><button>이용 정지</button>
+  {% else %}<input type="hidden" name="status" value="active"><button class="primary">정지 해제</button>{% endif %}
+</form>
+<span class="muted small">언어 {{ m.locale }} · 가입 {{ m.created_at|dt }}</span>
+<h2>구독</h2>
+<table><tr><th>#</th><th>요금제</th><th class="n">월 요금</th><th>상태</th><th>시작</th><th>만료</th><th>해지</th></tr>
+{% for s in subs %}<tr><td>{{ s.id }}</td><td>{{ s.plan_name }}</td><td class="n">{{ s.price_krw|won }}</td><td>{{ tag(s.status) }}</td>
+<td>{{ s.started_at|dt }}</td><td>{{ s.ends_at|dt }}</td><td>{{ s.cancelled_at|dt }}</td></tr>
+{% else %}<tr><td colspan="7" class="muted">구독 없음(무료 회원)</td></tr>{% endfor %}</table>
+<h2>결제</h2>
+<table><tr><th>#</th><th>일시</th><th class="n">금액</th><th>상태</th><th>PG</th><th>거래 번호</th></tr>
+{% for p in pays %}<tr><td>{{ p.id }}</td><td>{{ p.created_at|dt }}</td><td class="n">{{ p.amount|won }}</td><td>{{ tag(p.status) }}</td><td>{{ p.pg }}</td><td class="small">{{ p.pg_tx_id }}</td></tr>
+{% else %}<tr><td colspan="6" class="muted">결제 없음</td></tr>{% endfor %}</table>
+<h2>이용</h2>
+<table><tr><th>종류</th><th class="n">횟수</th><th>마지막</th></tr>
+{% for u in usage %}<tr><td>{{ u.kind }}</td><td class="n">{{ u.n }}</td><td>{{ u.last|dt }}</td></tr>{% endfor %}</table>
+{% endblock %}

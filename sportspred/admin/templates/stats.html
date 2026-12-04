@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}통계{% endblock %}
+{% block body %}
+<h1>서비스 통계</h1>
+<table><tr><th>월</th><th class="n">가입</th><th class="n">새 구독</th><th class="n">해지</th><th class="n">결제 매출</th><th class="n">예측</th><th class="n">리포트</th></tr>
+{% for m in monthly %}<tr><td>{{ m.month }}</td><td class="n">{{ m.signups }}</td><td class="n">{{ m.new_subs }}</td><td class="n">{{ m.cancels }}</td><td class="n">{{ m.revenue|won }}</td><td class="n">{{ m.predictions }}</td><td class="n">{{ m.reports }}</td></tr>{% endfor %}</table>
+<div class="two">
+<div><h2>회원 언어</h2><table><tr><th>언어</th><th class="n">회원</th></tr>{% for l in locales %}<tr><td>{{ l.locale }}</td><td class="n">{{ l.n }}</td></tr>{% endfor %}</table></div>
+<div><h2>종목별 예측</h2><table><tr><th>종목</th><th class="n">예측</th><th class="n">채점</th></tr>{% for s in per_sport %}<tr><td>{{ SPORT_KO[s.sport] }}</td><td class="n">{{ s.predictions }}</td><td class="n">{{ s.settled }}</td></tr>{% endfor %}</table></div>
+</div>
+{% endblock %}

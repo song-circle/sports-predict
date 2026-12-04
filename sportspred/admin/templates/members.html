@@ -1,0 +1,20 @@
+{% extends "base.html" %}{% from "_macros.html" import tag %}
+{% block title %}회원{% endblock %}
+{% block body %}
+<h1>회원</h1>
+<form class="filters" method="get">
+  <input name="q" value="{{ q_ }}" placeholder="이메일·이름">
+  <select name="status"><option value="">상태 전체</option>
+    {% for s in ["active", "suspended", "withdrawn"] %}<option {{ 'selected' if s == status }}>{{ s }}</option>{% endfor %}</select>
+  <select name="plan"><option value="">요금제 전체</option>
+    {% for p in plans %}<option value="{{ p.code }}" {{ 'selected' if p.code == plan }}>{{ p.name }}</option>{% endfor %}</select>
+  <button>찾기</button> <span class="muted">{{ rows|length }}명</span>
+</form>
+<table>
+<tr><th>#</th><th>이메일</th><th>이름</th><th>언어</th><th>상태</th><th>요금제</th><th>구독</th><th>만료</th><th class="n">30일 이용</th><th>가입</th></tr>
+{% for r in rows %}
+<tr><td>{{ r.id }}</td><td><a href="/members/{{ r.id }}">{{ r.email }}</a></td><td>{{ r.name }}</td><td>{{ r.locale }}</td><td>{{ tag(r.status) }}</td>
+<td>{{ r.plan_code or '무료' }}</td><td>{{ tag(r.sub_status) if r.sub_status }}</td><td>{{ r.ends_at|dt }}</td><td class="n">{{ r.usage30 }}</td><td>{{ r.created_at|dt }}</td></tr>
+{% endfor %}
+</table>
+{% endblock %}

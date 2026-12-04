@@ -1,0 +1,13 @@
+{% extends "base.html" %}{% from "_macros.html" import tag %}
+{% block title %}구독{% endblock %}
+{% block body %}
+<h1>구독</h1>
+<table><tr><th>요금제</th><th class="n">월 요금</th><th class="n">활성</th><th class="n">결제 실패</th><th class="n">해지</th><th class="n">만료</th><th class="n">월 매출</th></tr>
+{% for p in by_plan %}<tr><td>{{ p.name }}</td><td class="n">{{ p.price_krw|won }}</td><td class="n">{{ p.active }}</td><td class="n">{{ p.past_due }}</td>
+<td class="n">{{ p.cancelled }}</td><td class="n">{{ p.expired }}</td><td class="n">{{ (p.price_krw * p.active)|won }}</td></tr>{% endfor %}</table>
+<h2>목록</h2>
+<div class="filters">{% for s in ["active", "past_due", "cancelled", "expired", ""] %}<a class="{{ 'on' if s == status }}" href="?status={{ s }}">{{ s or '전체' }}</a>{% endfor %}</div>
+<table><tr><th>#</th><th>회원</th><th>요금제</th><th>상태</th><th>시작</th><th>만료</th><th>해지</th></tr>
+{% for s in rows %}<tr><td>{{ s.id }}</td><td><a href="/members/{{ s.member_id }}">{{ s.email }}</a></td><td>{{ s.plan_code }}</td><td>{{ tag(s.status) }}</td>
+<td>{{ s.started_at|dt }}</td><td>{{ s.ends_at|dt }}</td><td>{{ s.cancelled_at|dt }}</td></tr>{% endfor %}</table>
+{% endblock %}

@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}이용{% endblock %}
+{% block body %}
+<h1>이용 현황(최근 30일)</h1>
+<div class="two">
+<table><tr><th>날짜</th><th class="n">예측 열람</th><th class="n">리포트 열람</th><th class="n">로그인</th><th class="n">API</th><th class="n">이용자</th></tr>
+{% for d in daily %}<tr><td>{{ d.day }}</td><td class="n">{{ d.pred }}</td><td class="n">{{ d.report }}</td><td class="n">{{ d.login }}</td><td class="n">{{ d.api }}</td><td class="n">{{ d.users }}</td></tr>{% endfor %}</table>
+<table><tr><th>많이 쓴 회원</th><th class="n">횟수</th></tr>
+{% for t in top %}<tr><td><a href="/members/{{ t.id }}">{{ t.email }}</a> {{ t.name }}</td><td class="n">{{ t.n }}</td></tr>{% endfor %}</table>
+</div>
+{% endblock %}

@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}모델{% endblock %}
+{% block body %}
+<h1>모델 · 백테스트</h1>
+<div class="filters">{% for s, label in SPORT_KO.items() %}<a class="{{ 'on' if s == sport }}" href="?sport={{ s }}">{{ label }}</a>{% endfor %}</div>
+<p class="muted small">시즌 단위 시간순 백테스트(앞 시즌들로 학습 → 다음 시즌 예측). Brier·Log Loss는 낮을수록, 정확도는 높을수록 좋다. ECE = 보정 오차.</p>
+<h2>모델 비교(모델·버전별 최신 실행, Brier 순)</h2>
+<table><tr><th>모델</th><th>설명</th><th class="n">검증 경기</th><th class="n">정확도</th><th class="n">Brier</th><th class="n">Log Loss</th><th class="n">ECE</th><th class="n">RPS</th><th class="n">같은 경기 시장 배당 Brier</th><th></th></tr>
+{% for r in latest %}{% set mk = r.baselines.get('market_pre_odds') %}
+<tr><td><b>{{ r.name }}</b> v{{ r.version }}</td><td class="small">{{ r.algorithm }}</td><td class="n">{{ r.n_matches }}</td>
+<td class="n">{{ r.metrics.accuracy|pct }}</td><td class="n">{{ r.metrics.brier|num(4) }}</td><td class="n">{{ r.metrics.log_loss|num(4) }}</td>
+<td class="n">{{ r.metrics.ece|num(4) }}</td><td class="n">{{ r.metrics.get('rps')|num(4) }}</td>
+<td class="n">{{ mk.brier|num(4) if mk else '-' }}</td><td><a href="/models/run/{{ r.id }}">자세히</a></td></tr>{% endfor %}</table>
+<h2>개선 이력(모든 실행)</h2>
+<table><tr><th>실행</th><th>일시</th><th>모델</th><th>범위</th><th>기간</th><th class="n">경기</th><th class="n">정확도</th><th class="n">Brier</th><th>커밋</th></tr>
+{% for r in runs %}<tr><td><a href="/models/run/{{ r.id }}">#{{ r.id }}</a></td><td>{{ r.created_at|dt }}</td><td>{{ r.name }} v{{ r.version }}</td><td class="small">{{ r.scope }}</td>
+<td class="small">{{ r.test_from }} ~ {{ r.test_to }}</td><td class="n">{{ r.n_matches }}</td><td class="n">{{ r.metrics.accuracy|pct }}</td><td class="n">{{ r.metrics.brier|num(4) }}</td>
+<td class="small">{{ r.git_commit or '' }}</td></tr>{% endfor %}</table>
+{% endblock %}

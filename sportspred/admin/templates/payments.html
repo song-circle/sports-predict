@@ -1,0 +1,14 @@
+{% extends "base.html" %}{% from "_macros.html" import tag %}
+{% block title %}결제{% endblock %}
+{% block body %}
+<h1>결제</h1>
+<p class="muted small">시연 데이터입니다(거래 번호 demo-). 운영에서는 결제대행사 웹훅이 이 표를 채웁니다.</p>
+<table><tr><th>월</th><th class="n">결제 완료</th><th class="n">환불</th><th class="n">실패 건수</th><th class="n">전체 건수</th></tr>
+{% for m in monthly %}<tr><td>{{ m.month }}</td><td class="n">{{ m.paid|won }}</td><td class="n">{{ m.refunded|won }}</td><td class="n">{{ m.failed }}</td><td class="n">{{ m.n }}</td></tr>{% endfor %}</table>
+<h2>목록</h2>
+<div class="filters">{% for s in ["", "paid", "failed", "refunded"] %}<a class="{{ 'on' if s == status }}" href="?status={{ s }}">{{ s or '전체' }}</a>{% endfor %}</div>
+<table><tr><th>#</th><th>일시</th><th>회원</th><th class="n">금액</th><th>상태</th><th>PG</th><th>거래 번호</th><th></th></tr>
+{% for p in rows %}<tr><td>{{ p.id }}</td><td>{{ p.created_at|dt }}</td><td><a href="/members/{{ p.member_id }}">{{ p.email }}</a></td><td class="n">{{ p.amount|won }}</td>
+<td>{{ tag(p.status) }}</td><td>{{ p.pg }}</td><td class="small">{{ p.pg_tx_id }}</td>
+<td>{% if p.status == 'paid' %}<form class="inline" method="post" action="/payments/{{ p.id }}/refund" onsubmit="return confirm('환불로 표시할까요?')"><button>환불 표시</button></form>{% endif %}</td></tr>{% endfor %}</table>
+{% endblock %}

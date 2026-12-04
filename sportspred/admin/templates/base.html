@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}관리자{% endblock %} · sportspred</title>
+<style>
+  :root { --bg:#f6f7f9; --card:#fff; --line:#e3e6ea; --text:#1d2329; --muted:#6b7480; --accent:#2457c5;
+          --ok:#1f8a4c; --warn:#b7791f; --bad:#c53030; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:14px/1.5 -apple-system, "Segoe UI", "Malgun Gothic", sans-serif; background:var(--bg); color:var(--text); }
+  header { background:#16202c; color:#fff; padding:0 20px; display:flex; align-items:center; gap:24px; height:48px; }
+  header b { font-size:15px; }
+  nav a { color:#c9d3df; text-decoration:none; margin-right:14px; font-size:13px; }
+  nav a.on, nav a:hover { color:#fff; }
+  main { padding:20px; max-width:1400px; margin:0 auto; }
+  h1 { font-size:20px; margin:0 0 16px; }
+  h2 { font-size:15px; margin:24px 0 8px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(170px, 1fr)); gap:12px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:8px; padding:14px; }
+  .card .k { color:var(--muted); font-size:12px; }
+  .card .v { font-size:22px; font-weight:600; margin-top:4px; font-variant-numeric:tabular-nums; }
+  table { width:100%; border-collapse:collapse; background:var(--card); border:1px solid var(--line); border-radius:8px; overflow:hidden; }
+  th, td { padding:7px 10px; border-bottom:1px solid var(--line); text-align:left; vertical-align:top; }
+  th { background:#eef1f5; font-weight:600; font-size:12px; color:#3b4652; white-space:nowrap; }
+  td.n, th.n { text-align:right; font-variant-numeric:tabular-nums; }
+  tr:last-child td { border-bottom:0; }
+  .tag { display:inline-block; padding:1px 7px; border-radius:10px; font-size:12px; background:#eef1f5; }
+  .ok { color:var(--ok); } .warning, .warn { color:var(--warn); } .critical, .bad, .failed { color:var(--bad); }
+  .tag.ok { background:#e3f4ea; } .tag.failed, .tag.critical, .tag.rejected { background:#fde8e8; color:var(--bad); }
+  .tag.warning, .tag.partial, .tag.past_due { background:#fdf3e1; color:var(--warn); }
+  .tag.active, .tag.paid, .tag.published { background:#e3f4ea; color:var(--ok); }
+  form.inline { display:inline; }
+  button { font:inherit; padding:3px 10px; border:1px solid var(--line); border-radius:6px; background:#fff; cursor:pointer; }
+  button.primary { background:var(--accent); color:#fff; border-color:var(--accent); }
+  .filters { margin-bottom:12px; display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+  .filters a { text-decoration:none; color:var(--accent); }
+  .filters a.on { font-weight:700; color:var(--text); }
+  input, select { font:inherit; padding:4px 8px; border:1px solid var(--line); border-radius:6px; }
+  .muted { color:var(--muted); } .small { font-size:12px; }
+  pre { white-space:pre-wrap; background:#fff; border:1px solid var(--line); border-radius:8px; padding:12px; margin:0; font:13px/1.55 inherit; }
+  .bar { height:8px; background:#e9edf2; border-radius:4px; overflow:hidden; display:flex; min-width:140px; }
+  .bar span { display:block; height:100%; }
+  .two { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+  @media (max-width:900px) { .two { grid-template-columns:1fr; } }
+  a { color:var(--accent); }
+</style>
+</head>
+<body>
+<header>
+  <b>sportspred 관리자</b>
+  <nav>
+    {% for href, key, label in [("/", "dashboard", "대시보드"), ("/members", "members", "회원"), ("/subscriptions", "subscriptions", "구독"),
+       ("/payments", "payments", "결제"), ("/usage", "usage", "이용"), ("/collection", "collection", "수집·API"),
+       ("/models", "models", "모델"), ("/predictions", "predictions", "예측"), ("/reports", "reports", "리포트"),
+       ("/results", "results", "예측 vs 결과"), ("/alerts", "alerts", "알림"), ("/stats", "stats", "통계")] %}
+      <a href="{{ href }}" class="{{ 'on' if active == key or active.startswith(key ~ '_') }}">{{ label }}</a>
+    {% endfor %}
+  </nav>
+</header>
+<main>
+{% block body %}{% endblock %}
+</main>
+</body>
+</html>

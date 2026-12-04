@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}백테스트 #{{ r.id }}{% endblock %}
+{% block body %}
+<h1>백테스트 #{{ r.id }} — {{ SPORT_KO[r.sport] }} {{ r.name }} v{{ r.version }}</h1>
+<p>{{ r.algorithm }} <span class="muted small">· {{ r.test_from }} ~ {{ r.test_to }} · {{ r.n_matches }}경기 · 커밋 {{ r.git_commit or '-' }}</span></p>
+<div class="grid">
+{% for k in ["accuracy", "brier", "log_loss", "ece", "rps"] %}{% if k in r.metrics %}
+<div class="card"><div class="k">{{ k }}</div><div class="v">{{ r.metrics[k]|pct if k == 'accuracy' else r.metrics[k]|num(4) }}</div></div>{% endif %}{% endfor %}
+</div>
+{% if r.baselines %}<h2>같은 경기 기준선</h2>
+<table><tr><th>비교 대상</th><th class="n">경기</th><th class="n">정확도</th><th class="n">Brier</th><th class="n">Log Loss</th></tr>
+{% for k, m in r.baselines.items() %}<tr><td>{{ {'market_pre_odds': '시장 배당(경기 전)', 'model_on_same_matches': '이 모델(같은 경기)'}.get(k, k) }}</td>
+<td class="n">{{ m.n }}</td><td class="n">{{ m.accuracy|pct }}</td><td class="n">{{ m.brier|num(4) }}</td><td class="n">{{ m.log_loss|num(4) }}</td></tr>{% endfor %}</table>{% endif %}
+<div class="two">
+<div><h2>시즌별</h2>
+<table><tr><th>시즌</th><th class="n">학습 경기</th><th class="n">검증 경기</th><th class="n">정확도</th><th class="n">Brier</th><th class="n">Log Loss</th></tr>
+{% for s, m in r.by_season.items() %}<tr><td>{{ s }}</td><td class="n">{{ m.train_n }}</td><td class="n">{{ m.n }}</td><td class="n">{{ m.accuracy|pct }}</td><td class="n">{{ m.brier|num(4) }}</td><td class="n">{{ m.log_loss|num(4) }}</td></tr>{% endfor %}</table></div>
+<div><h2>보정(calibration): 예측 확률 구간별 실제 비율</h2>
+<table><tr><th>결과</th><th>구간</th><th class="n">경기</th><th class="n">예측 평균</th><th class="n">실제 비율</th></tr>
+{% for o, bins in r.calibration.items() %}{% for b in bins %}<tr><td>{{ o }}</td><td>{{ b.bin }}</td><td class="n">{{ b.n }}</td><td class="n">{{ b.predicted|pct }}</td><td class="n">{{ b.observed|pct }}</td></tr>{% endfor %}{% endfor %}</table></div>
+</div>
+<h2>변수({{ r.features|length }}개) · 파라미터</h2>
+<pre>{{ r.features|join(', ') }}
+{{ r.params|tojson_pretty }}</pre>
+{% endblock %}

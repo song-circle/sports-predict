@@ -153,6 +153,19 @@ def cmd_report(args) -> None:
         print(json.dumps(report.generate(conn, args.langs.split(","), report.default_client(), limit=args.limit)))
 
 
+def cmd_seed_demo(args) -> None:
+    from sportspred import demo
+
+    with db.session() as conn:
+        print(json.dumps(demo.seed(conn, members=args.members)))
+
+
+def cmd_admin(args) -> None:
+    import uvicorn
+
+    uvicorn.run("sportspred.admin.app:app", host=args.host, port=args.port)
+
+
 def cmd_monitor(args) -> None:
     from sportspred import monitor
 
@@ -223,6 +236,13 @@ def main(argv: list[str] | None = None) -> None:
     rp.add_argument("--limit", type=int, default=50)
     rp.set_defaults(fn=cmd_report)
     sub.add_parser("monitor", help="raise alerts for failed collection, missing data, drift").set_defaults(fn=cmd_monitor)
+    sd = sub.add_parser("seed-demo", help="fake members/subscriptions/payments for the admin demo (@example.com)")
+    sd.add_argument("--members", type=int, default=150)
+    sd.set_defaults(fn=cmd_seed_demo)
+    ad = sub.add_parser("admin", help="run the admin web app")
+    ad.add_argument("--host", default="127.0.0.1")
+    ad.add_argument("--port", type=int, default=8000)
+    ad.set_defaults(fn=cmd_admin)
     sub.add_parser("daily", help="collect recent -> check -> settle -> predict -> monitor").set_defaults(fn=cmd_daily)
 
     args = p.parse_args(argv)
